@@ -16,9 +16,10 @@ import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.ToolWindowManager
-import com.intellij.terminal.ui.TerminalWidget
+import com.intellij.openapi.wm.IdeFocusManager
+import com.intellij.terminal.frontend.toolwindow.TerminalToolWindowTab
+import com.intellij.terminal.frontend.toolwindow.TerminalToolWindowTabsManager
 import com.intellij.util.concurrency.AppExecutorUtil
-import org.jetbrains.plugins.terminal.TerminalToolWindowManager
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
@@ -40,7 +41,7 @@ class Glut(private val project: Project) : Disposable {
     private var file: Path? = null
     private var editor: IdeEditor? = null
     private var diffs: Diffs? = null
-    private var terminal: TerminalWidget? = null
+    private var terminal: TerminalToolWindowTab? = null
 
     /** Starts listening, once — on a system with POSIX permissions alone, as Glut runs on (its lock file is 0600). */
     @Synchronized
@@ -86,33 +87,42 @@ class Glut(private val project: Project) : Disposable {
         server = null
     }
 
-    /** Opens Glut in the IDE's terminal, or shows the one there is; whether it was just started. */
-    /** Whether Glut's terminal is the tab in front of the terminal's window. */
-    fun isShown(): Boolean {
-        val running = terminal ?: return false
-        return running in TerminalToolWindowManager.getInstance(project).terminalWidgets && running.component.isShowing
-    }
+    /** Glut's tab while the terminal still lists it: a tab closed without its process ending tells nothing else. */
+    private fun running(): TerminalToolWindowTab? =
+        terminal?.takeIf { it in TerminalToolWindowTabsManager.getInstance(project).tabs }
 
+    /** Whether Glut's terminal is the tab in front of the terminal's window. */
+    fun isShown(): Boolean = running()?.view?.component?.isShowing == true
+
+    /** Opens Glut in the IDE's terminal, or shows the one there is; whether it was just started. */
+    @Suppress("UnstableApiUsage")
     fun open(): Boolean {
         listen()
-        // A tab closed without its process ending tells nothing: it is gone once the terminal no longer lists it.
-        val running = terminal?.takeIf { it in TerminalToolWindowManager.getInstance(project).terminalWidgets }
+        val running = running()
         if (running == null) terminal = null
         if (running != null) {
             ToolWindowManager.getInstance(project).getToolWindow("Terminal")?.show()
-            running.requestFocus()
+            running.content.manager?.setSelectedContent(running.content, true)
+            focus(running)
             return false
         }
         val port = server?.port ?: return false
-        // The owner's own shell, as their terminals start it, finds `glut` on their PATH; it gives way to Glut. The
-        // terminal's newer tab builder is still experimental: this one is the public way, deprecated or not.
-        @Suppress("DEPRECATION")
-        val widget = TerminalToolWindowManager.getInstance(project)
-            .createShellWidget(project.basePath ?: System.getProperty("user.home"), "Glut", true, true)
-        widget.sendCommandToExecute("GLUT_IDE_PORT=$port exec ${Settings.program()}")
-        terminal = widget
-        widget.addTerminationCallback({ if (terminal === widget) terminal = null }, this)
+        // The terminal the owner works in (the reworked one since 2025.2): only its tabs let ⌥⌘G through to the IDE
+        // (GlutTerminalKeys); the classic widget the older call made keeps every key for the program. The owner's
+        // own shell, as their terminals start it, finds `glut` on their PATH; it gives way to Glut.
+        val tab = TerminalToolWindowTabsManager.getInstance(project).createTabBuilder()
+            .workingDirectory(project.basePath ?: System.getProperty("user.home"))
+            .tabName("Glut")
+            .requestFocus(true)
+            .createTab()
+        tab.view.createSendTextBuilder().shouldExecute().send("GLUT_IDE_PORT=$port exec ${Settings.program()}")
+        terminal = tab
         return true
+    }
+
+    @Suppress("UnstableApiUsage")
+    private fun focus(tab: TerminalToolWindowTab) {
+        IdeFocusManager.getInstance(project).requestFocus(tab.view.preferredFocusableComponent, true)
     }
 
     /**
@@ -122,8 +132,11 @@ class Glut(private val project: Project) : Disposable {
     fun typeIntoGlut(text: String) {
         val started = open()
         val paste = Runnable {
-            terminal?.ttyConnector?.write("\u001b[200~$text\u001b[201~")
-            terminal?.requestFocus()
+            running()?.let { tab ->
+                @Suppress("UnstableApiUsage")
+                tab.view.sendText("\u001b[200~$text\u001b[201~")
+                focus(tab)
+            }
         }
         if (started) {
             AppExecutorUtil.getAppScheduledExecutorService().schedule({
