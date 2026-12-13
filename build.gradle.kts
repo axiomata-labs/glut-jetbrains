@@ -17,8 +17,9 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        // The IDE on this machine: built and run against it, nothing downloaded.
-        local(providers.gradleProperty("glut.ide").getOrElse("/Applications/PyCharm.app"))
+        // Built against the oldest line the plugin claims: a newer platform's Kotlin companions (FileEditorManager's in
+        // 2026.3) compile to calls an older IDE does not have, while the old static calls still run in the newer one.
+        create(org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.IntellijIdea, "2026.1")
         bundledPlugin("org.jetbrains.plugins.terminal")
     }
     testImplementation(kotlin("test"))
@@ -46,12 +47,14 @@ java {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            // Verified against 2026.2 alone: older lines are claimed once the verifier ran against them.
-            sinceBuild = "262"
+            // Verified against 2026.1 and the local PyCharm (2026.3): an older line is claimed once the verifier ran
+            // against it.
+            sinceBuild = "261"
         }
     }
     pluginVerification {
-        // Deprecated API is allowed (the terminal's public tab API); internal or missing API is not.
+        // Experimental API is allowed (the reworked terminal's tab builder, the one way to that terminal); internal or
+        // missing API is not.
         failureLevel = listOf(
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.COMPATIBILITY_PROBLEMS,
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.INTERNAL_API_USAGES,
@@ -59,6 +62,7 @@ intellijPlatform {
         )
         ides {
             local(file(providers.gradleProperty("glut.ide").getOrElse("/Applications/PyCharm.app")))
+            create(org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.IntellijIdea, "2026.1")
         }
     }
     buildSearchableOptions = false

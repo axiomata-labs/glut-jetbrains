@@ -1,6 +1,6 @@
 # Glut for JetBrains IDEs
 
-Glut beside PyCharm, IntelliJ IDEA, RustRover, WebStorm and the other JetBrains IDEs (2026.2 or later). Glut — a
+Glut beside PyCharm, IntelliJ IDEA, RustRover, WebStorm and the other JetBrains IDEs (2026.1 or later). Glut — a
 terminal coding agent with its own sandbox, gate and sessions — runs in the IDE's terminal (or in any terminal in the
 project's folder), and this plugin tells it what you work on:
 
@@ -15,9 +15,15 @@ project's folder), and this plugin tells it what you work on:
   here: Glut writes the file once its gate allows it.
 - **What is open and what the inspections find**, for Glut's model to ask.
 
-The protocol is Glut's own, in Glut's repository: `docs/editor-protocol.md`.
+The protocol is Glut's own, in Glut's repository:
+[`docs/editor-protocol.md`](https://github.com/axiomata-labs/glut/blob/main/docs/editor-protocol.md).
 
 ## Install
+
+Glut itself comes first: Glut 0.1.0 or later, see [glut-ai.com](https://glut-ai.com). Then *Settings ▸ Plugins ▸
+Marketplace*, search for **Glut** (by Axiomata Labs) and install it.
+
+From the source:
 
 ```sh
 ./gradlew buildPlugin        # build/distributions/glut-jetbrains-0.1.0.zip

@@ -1,7 +1,7 @@
 <idea-plugin>
-    <id>dev.glut.jetbrains</id>
+    <id>com.glut-ai.glut</id>
     <name>Glut</name>
-    <vendor url="https://glut-ai.com">Roman Thimian</vendor>
+    <vendor url="https://glut-ai.com">Axiomata Labs</vendor>
     <description><![CDATA[
     <p>Glut beside your JetBrains IDE. Glut — a terminal coding agent with its own sandbox, gate and sessions — runs in
     the IDE's terminal (or in any terminal in the project's folder), and this plugin tells it what you work on:</p>
@@ -13,7 +13,15 @@
     </ul>
     <p>It listens on 127.0.0.1 only, behind a fresh random token in <code>~/.glut/ide/&lt;port&gt;.json</code>, readable
     by you alone.</p>
+    <p>Glut itself is installed apart: see <a href="https://glut-ai.com">glut-ai.com</a>. Source and issues:
+    <a href="https://github.com/axiomata-labs/glut-jetbrains">github.com/axiomata-labs/glut-jetbrains</a>.</p>
     ]]></description>
+
+    <change-notes><![CDATA[
+    <p>0.1.0 — the first release: Glut in the IDE's terminal (⌥⌘G there and back), the file, the cursor and the
+    selection with each message, unsaved documents read but never changed, Glut's questions about edits as the IDE's
+    diffs, and what is open and what the inspections find.</p>
+    ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>org.jetbrains.plugins.terminal</depends>
