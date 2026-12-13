@@ -33,6 +33,12 @@ Then *Settings ▸ Plugins ▸ ⚙ ▸ Install Plugin from Disk…* and pick the
 (on 127.0.0.1 only, behind a fresh random token in `~/.glut/ide/<port>.json`, readable by you alone), so a Glut started
 anywhere in the project's folder finds the IDE.
 
+## The terminal's line height
+
+Glut draws its frames and its ember with line and block characters (`│ ▀ ▄`), which fill the font's height, not the
+space a line height above 1.0 adds: they show gaps. Set *Settings ▸ Tools ▸ Terminal ▸ Line height* to 1.0 for
+a closed picture.
+
 ## Actions
 
 *Open Glut* has the key **⌥⌘G** (Ctrl+Alt+G on Linux and Windows), which from Glut goes back to the file, the Glut tool
